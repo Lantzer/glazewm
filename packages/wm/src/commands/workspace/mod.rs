@@ -1,3 +1,5 @@
+mod ticket_workspaces;
+pub use ticket_workspaces::*;
 mod activate_workspace;
 mod deactivate_workspace;
 mod focus_workspace;

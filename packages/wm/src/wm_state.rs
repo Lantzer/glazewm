@@ -375,6 +375,17 @@ impl WmState {
           true => (None, None),
         }
       }
+      WorkspaceTarget::LowestEmpty => {
+        let name =
+          crate::commands::workspace::lowest_empty_workspace_name(
+            &self.workspaces(),
+            &config.value.workspaces,
+            &origin_workspace.config().name,
+          )
+          .context("No empty numbered workspace is configured.")?;
+        let workspace = self.workspace_by_name(&name);
+        (Some(name), workspace)
+      }
       WorkspaceTarget::Recent => (
         self.recent_workspace_name.clone(),
         self

@@ -2,6 +2,7 @@ use wm_platform::Direction;
 
 pub enum WorkspaceTarget {
   Name(String),
+  LowestEmpty,
   Recent,
   NextActive,
   PreviousActive,

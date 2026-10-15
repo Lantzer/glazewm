@@ -263,7 +263,25 @@ impl WindowManager {
           _ => Ok(()),
         }
       }
+      InvokeCommand::SetGridLayout => {
+        crate::commands::workspace::set_grid_layout(
+          &subject_container.workspace().context("No workspace.")?,
+          state,
+          config,
+        )
+      }
+      InvokeCommand::SwapWorkspacePrevious => {
+        crate::commands::workspace::swap_workspace_previous(
+          &subject_container.workspace().context("No workspace.")?,
+          state,
+          config,
+        )
+      }
       InvokeCommand::Focus(args) => {
+        if args.lowest_empty_workspace {
+          focus_workspace(WorkspaceTarget::LowestEmpty, state, config)?;
+        }
+
         if let Some(direction) = &args.direction {
           focus_in_direction(&subject_container, direction, state)?;
         }
@@ -339,6 +357,25 @@ impl WindowManager {
       InvokeCommand::Move(args) => {
         match subject_container.as_window_container() {
           Ok(window) => {
+            if args.lowest_empty_workspace {
+              move_window_to_workspace(
+                window.clone(),
+                WorkspaceTarget::LowestEmpty,
+                state,
+                config,
+              )?;
+              // Follow the ticket window, including across monitors.
+              let workspace =
+                window.workspace().context("No workspace.")?;
+              if let Some(displayed) = workspace
+                .monitor()
+                .and_then(|monitor| monitor.displayed_workspace())
+              {
+                state.pending_sync.queue_container_to_redraw(displayed);
+              }
+              focus_container_by_id(&window.id(), state)?;
+              state.pending_sync.queue_container_to_redraw(workspace);
+            }
             if let Some(direction) = &args.direction {
               move_window_in_direction(
                 window.clone(),

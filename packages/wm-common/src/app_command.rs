@@ -10,6 +10,57 @@ use crate::TilingDirection;
 
 const VERSION: &str = env!("VERSION_NUMBER");
 
+#[cfg(test)]
+mod ticket_command_tests {
+  use super::*;
+
+  #[test]
+  fn parses_ticket_commands_and_rejects_conflicting_targets() {
+    assert!(matches!(
+      InvokeCommand::try_parse_from([
+        "",
+        "move",
+        "--lowest-empty-workspace"
+      ]),
+      Ok(InvokeCommand::Move(InvokeMoveCommand {
+        lowest_empty_workspace: true,
+        ..
+      }))
+    ));
+    assert!(matches!(
+      InvokeCommand::try_parse_from([
+        "",
+        "focus",
+        "--lowest-empty-workspace"
+      ]),
+      Ok(InvokeCommand::Focus(InvokeFocusCommand {
+        lowest_empty_workspace: true,
+        ..
+      }))
+    ));
+    assert_eq!(
+      InvokeCommand::try_parse_from(["", "swap-workspace-previous"])
+        .expect("Parse swap."),
+      InvokeCommand::SwapWorkspacePrevious
+    );
+    assert_eq!(
+      InvokeCommand::try_parse_from(["", "set-grid-layout"])
+        .expect("Parse grid."),
+      InvokeCommand::SetGridLayout
+    );
+    for command in ["move", "focus"] {
+      assert!(InvokeCommand::try_parse_from([
+        "",
+        command,
+        "--lowest-empty-workspace",
+        "--workspace",
+        "chat"
+      ])
+      .is_err());
+    }
+  }
+}
+
 #[derive(Clone, Debug, Parser)]
 #[clap(name = "glazewm", author, version = VERSION, about, long_about = None)]
 pub enum AppCommand {
@@ -160,6 +211,11 @@ pub enum InvokeCommand {
   Focus(InvokeFocusCommand),
   Ignore,
   Move(InvokeMoveCommand),
+  /// Arranges exactly four tiled windows into equal quarters.
+  SetGridLayout,
+  /// Swaps this workspace's contents with the preceding numbered
+  /// workspace.
+  SwapWorkspacePrevious,
   MoveWorkspace {
     #[clap(long)]
     direction: Direction,
@@ -309,6 +365,10 @@ pub struct InvokeAdjustBordersCommand {
 #[group(required = true, multiple = false)]
 #[allow(clippy::struct_excessive_bools)]
 pub struct InvokeFocusCommand {
+  /// Selects the lowest empty configured positive-numbered workspace.
+  #[clap(long)]
+  pub lowest_empty_workspace: bool,
+
   #[clap(long)]
   pub direction: Option<Direction>,
 
@@ -350,6 +410,10 @@ pub struct InvokeFocusCommand {
 #[group(required = true, multiple = false)]
 #[allow(clippy::struct_excessive_bools)]
 pub struct InvokeMoveCommand {
+  /// Selects the lowest empty configured positive-numbered workspace.
+  #[clap(long)]
+  pub lowest_empty_workspace: bool,
+
   /// Direction to move the window.
   #[clap(long)]
   pub direction: Option<Direction>,
