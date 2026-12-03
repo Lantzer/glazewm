@@ -1,0 +1,43 @@
+name: Fork Windows CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install the repository toolchain
+        run: rustup show
+
+      - name: Run workspace tests
+        run: cargo test --locked --workspace
+
+      - name: Build Windows binaries
+        run: cargo build --locked --release --workspace --target x86_64-pc-windows-msvc
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: glazewm-fork-windows-x64
+          if-no-files-found: error
+          path: |
+            target/x86_64-pc-windows-msvc/release/glazewm.exe
+            target/x86_64-pc-windows-msvc/release/glazewm-cli.exe
+            target/x86_64-pc-windows-msvc/release/glazewm-watcher.exe
+            LICENSE.md
